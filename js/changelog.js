@@ -8,6 +8,14 @@
 
   RDJ.CHANGELOG = [
     {
+      version: '3.52', date: '2026-12-01', titre: 'Partage des données entre deux ordinateurs',
+      changements: [
+        ['nouveau', "Deux ordinateurs peuvent partager leurs données (historique compris) : sur chacun, choisissez le même dossier dans Réglages → Sauvegarde (celui de l'appli, par le réseau sur l'autre poste). Chaque poste y garde ses données à jour dans le fichier RapportDuJour_partage.json."],
+        ['nouveau', "Synchronisation automatique, sans rien demander : à l'ouverture, à chaque retour sur la fenêtre et toutes les minutes, les données plus récentes de l'autre poste sont reprises. L'historique garde toutes les nuits des deux postes ; le reste (imports de la nuit, corrections, réglages) est pris chez l'autre poste. Les données d'ici sont d'abord copiées dans save/RapportDuJour_avant_reprise.json."],
+        ['amelioration', "Si le navigateur doit redonner l'accès au dossier, il le demande au premier clic. Répondez « Autoriser à chaque visite » pour qu'il ne le redemande plus."],
+      ],
+    },
+    {
       version: '3.51', date: '2026-11-25', titre: 'Réglages en cartes par thème',
       changements: [
         ['amelioration', "Réglages rangés en deux colonnes de cartes, chacune avec son icône : à gauche Hôtel (nom et pied de page), Impressions de la nuit et Cuisson PDJ ; à droite Chambres, Sauvegarde, Code d'accès et Supprimer les données."],

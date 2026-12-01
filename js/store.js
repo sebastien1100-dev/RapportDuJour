@@ -39,6 +39,7 @@
 
   RDJ.store = {
     disponible: true,
+    completer,  // complète un état lu ailleurs (fichier commun de l'autre poste)
 
     charger() {
       try {
@@ -136,6 +137,66 @@
       await base('readwrite', (st) => st.put(h, 'dossier'));
       this.nom = h.name;
       return h;
+    },
+
+    /* Partage entre deux postes : les deux ordinateurs choisissent le même dossier (celui de l'appli, l'un
+       par le réseau). Chaque poste y écrit ses données dans un fichier commun, RapportDuJour_partage.json,
+       à chaque changement ; l'autre poste le lit à l'ouverture et quand on revient sur sa fenêtre. */
+    PARTAGE: 'RapportDuJour_partage.json',
+
+    /** Identifiant de ce poste (gardé dans ce navigateur, jamais dans les sauvegardes). */
+    poste() {
+      try {
+        let p = localStorage.getItem('rdj.poste');
+        if (!p) { p = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('rdj.poste', p); }
+        return p;
+      } catch (e) { return 'poste'; }
+    },
+
+    async dossierSave(demander) {
+      const h = await this.poignee();
+      if (!h) return { dossier: false };
+      const opts = { mode: 'readwrite' };
+      let perm;
+      try {
+        perm = await h.queryPermission(opts);
+        if (perm !== 'granted' && demander) perm = await h.requestPermission(opts);
+      } catch (e) { perm = 'denied'; }
+      if (perm !== 'granted') return { dossier: true, acces: false };
+      const save = h.name.toLowerCase() === 'save' ? h : await h.getDirectoryHandle('save', { create: true });
+      return { dossier: true, acces: true, save };
+    },
+
+    /** Écrit les données de ce poste dans le fichier commun, sans jamais demander l'accès (appelé en tâche de fond). */
+    async ecrirePartage(etat) {
+      const d = await this.dossierSave(false);
+      if (!d.acces) return false;
+      const f = await d.save.getFileHandle(this.PARTAGE, { create: true });
+      const w = await f.createWritable();
+      await w.write(JSON.stringify({ ...etat, _partage: { poste: this.poste(), le: new Date().toISOString() } }));
+      await w.close();
+      return true;
+    },
+
+    /** Écrit un état dans save/<nom> (nom fixe, remplacé à chaque fois), sans demander l'accès. */
+    async ecrireFichier(nom, etat) {
+      const d = await this.dossierSave(false);
+      if (!d.acces) return false;
+      const w = await (await d.save.getFileHandle(nom, { create: true })).createWritable();
+      await w.write(JSON.stringify(etat, null, 1));
+      await w.close();
+      return true;
+    },
+
+    /** Lit le fichier commun : { dossier, acces, etat, poste } (etat null s'il n'existe pas ou est illisible).
+        demander : true pendant un clic (le navigateur peut redemander l'accès au dossier). */
+    async lirePartage(demander) {
+      const d = await this.dossierSave(demander);
+      if (!d.acces) return d;
+      let e = null;
+      try { e = JSON.parse(await (await (await d.save.getFileHandle(this.PARTAGE)).getFile()).text()); } catch (err) { e = null; }
+      if (!e || typeof e !== 'object' || e.version !== 1 || !Array.isArray(e.recap)) return { dossier: true, acces: true, etat: null };
+      return { dossier: true, acces: true, etat: e, poste: e._partage && e._partage.poste };
     },
 
     async oublier() {

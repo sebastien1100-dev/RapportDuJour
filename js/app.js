@@ -139,11 +139,65 @@
     };
   }
 
-  function enregistrer() {
+  /** Enregistre l'état dans ce navigateur, puis, un peu après, dans le fichier commun du dossier « save »
+      (partage avec l'autre poste). sansPartage : données reprises de l'autre poste, gardées telles quelles. */
+  function enregistrer(sansPartage) {
+    if (!sansPartage) etat.modifieLe = new Date().toISOString();
     if (!RDJ.store.enregistrer(etat)) {
       notice("Impossible d'enregistrer dans ce navigateur (stockage plein ou désactivé). Téléchargez une sauvegarde.", 'erreur');
     }
+    if (!sansPartage) {
+      clearTimeout(minuteriePartage);
+      minuteriePartage = setTimeout(() => { RDJ.dossierSauv.ecrirePartage(etat).catch(() => { /* dossier injoignable : la prochaine fois */ }); }, 2000);
+    }
   }
+  let minuteriePartage = null;
+
+  /* ---------- Partage avec l'autre poste (automatique) ----------
+     À l'ouverture, à chaque retour sur la fenêtre et toutes les minutes, l'appli lit le fichier commun du dossier
+     « save » ; si l'autre poste a des données plus récentes, elles sont reprises aussitôt, sans rien demander
+     (historique : les nuits des deux postes). Les données d'ici sont d'abord copiées dans
+     save/RapportDuJour_avant_reprise.json. Si le navigateur doit redonner l'accès au dossier, il le demande
+     au premier clic ou à la première touche (le navigateur n'accepte de le demander que pendant une action). */
+  let partageVerifie = 0, partageEnCours = false, accesAuPremierGeste = false;
+  async function verifierPartage(demander) {
+    if (!RDJ.dossierSauv.possible || !RDJ.dossierSauv.nom || partageEnCours) return;
+    partageEnCours = true;
+    partageVerifie = Date.now();
+    try {
+      let res;
+      try { res = await RDJ.dossierSauv.lirePartage(demander); } catch (e) { return; }
+      if (res.dossier && !res.acces) {
+        if (demander) notice("Le navigateur n'a pas donné l'accès au dossier « save » : les données de l'autre poste ne sont pas reprises. Rechargez l'appli pour réessayer.", 'alerte');
+        else accesAuPremierGeste = true;
+        return;
+      }
+      if (RDJ.partageAProposer(etat, res, RDJ.dossierSauv.poste(), null)) await reprendrePartage(res.etat);
+    } finally { partageEnCours = false; }
+  }
+  async function reprendrePartage(distant) {
+    // une modification en cours (glisser dans le buffet, fenêtre ouverte) : on reprendra au prochain passage
+    if (buf.glisse || $('#dialogue').open) return;
+    try { await RDJ.dossierSauv.ecrireFichier('RapportDuJour_avant_reprise.json', etat); } catch (e) { /* tant pis : l'historique est fusionné */ }
+    const avant = new Set(etat.recap.map((l) => l.date));
+    etat = RDJ.store.completer(RDJ.fusionnerEtats(etat, distant));
+    enregistrer(true);  // même date que l'autre poste : rien n'est renvoyé en retour
+    if ($('#apercu').hidden) afficher();
+    const nouvelles = etat.recap.filter((l) => !avant.has(l.date)).length;
+    notice("Données de l'autre poste reprises automatiquement" + (nouvelles ? ' (' + nouvelles + ' nuit' + (nouvelles > 1 ? 's' : '') + " de plus dans l'historique)" : '') + '.', 'info');
+  }
+  function partageAuRetour() {
+    if (document.visibilityState === 'visible' && Date.now() - partageVerifie > 15000) verifierPartage(false);
+  }
+  document.addEventListener('visibilitychange', partageAuRetour);
+  window.addEventListener('focus', partageAuRetour);
+  setInterval(() => { if (document.visibilityState === 'visible') verifierPartage(false); }, 60000);
+  // accès à redonner : demandé pendant le premier clic ou la première touche
+  ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => {
+    if (!accesAuPremierGeste) return;
+    accesAuPremierGeste = false;
+    verifierPartage(true);
+  }, true));
 
   /* ---------- Affichage ---------- */
 
@@ -598,6 +652,7 @@
     if (!RDJ.dossierSauv.possible || !RDJ.dossierSauv.nom) return null;
     let ou = null;
     try { ou = await RDJ.dossierSauv.ecrire(etat, null, true); } catch (e) { ou = null; }
+    // l'accès au dossier vient d'être donné : enregistrer() met aussi à jour le fichier commun de l'autre poste
     if (ou) { etat.derniereSauvegarde = RDJ.maintenantLocal(); enregistrer(); }
     return ou;
   }
@@ -1389,7 +1444,11 @@
       notice('Sauvegarde enregistrée (' + ou + ').', 'ok');
     },
     'dossier-sauv': async () => {
-      if (await choisirDossierSauv()) { afficher(); notice('Dossier des sauvegardes : ' + RDJ.dossierSauv.nom + '/save', 'ok'); }
+      if (await choisirDossierSauv()) {
+        afficher();
+        notice('Dossier des sauvegardes : ' + RDJ.dossierSauv.nom + '/save', 'ok');
+        verifierPartage(false);  // même dossier que l'autre poste : ses données sont proposées tout de suite
+      }
     },
     restaurer: () => $('#fichier-restaurer').click(),
 
@@ -1693,7 +1752,7 @@
     notice('Sauvegarde hebdomadaire enregistrée (' + ou + ').', 'ok');
   }
   // le nom du dossier des sauvegardes (Réglages) est lu dans IndexedDB, puis la sauvegarde hebdomadaire
-  RDJ.dossierSauv.init().then(() => { if (vue === 'reglages') afficher(); }).finally(sauvegardeHebdo);
+  RDJ.dossierSauv.init().then(() => { if (vue === 'reglages') afficher(); }).finally(() => { sauvegardeHebdo(); verifierPartage(false); });
   if (!RDJ.store.disponible) notice('Le stockage du navigateur est désactivé : les données ne seront pas conservées.', 'erreur');
 
   // fenêtre d'installation : Échap ne la ferme pas tant que l'installation tourne (seulement après une erreur)

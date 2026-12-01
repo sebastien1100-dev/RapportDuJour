@@ -79,6 +79,14 @@ Dans le navigateur, sur ce poste (stockage local). Conséquences :
   les 30 dernières sont gardées.
 - **Sauvegarde hebdomadaire automatique** (case à cocher dans Réglages, décochée par défaut) : à l'ouverture,
   une sauvegarde est faite si la dernière date de 7 jours ou plus.
+- **Deux ordinateurs** (Chrome ou Edge sur les deux) : sur chacun, Réglages → Sauvegarde → Changer de dossier,
+  et choisir **le même dossier** (celui de l'appli ; par le réseau sur l'autre poste). Chaque poste écrit ses
+  données dans `save/RapportDuJour_partage.json` à chaque changement. À l'ouverture, à chaque retour sur la
+  fenêtre et toutes les minutes, les données plus récentes de l'autre poste sont **reprises automatiquement** :
+  l'historique garde les nuits des deux postes, le reste est pris chez l'autre poste (copie des données d'ici
+  juste avant dans `save/RapportDuJour_avant_reprise.json`). Si Chrome demande l'accès au dossier (au premier
+  clic), répondre « Autoriser à chaque visite ». Si les deux postes travaillent en même temps, ce sont les
+  dernières données enregistrées qui comptent.
 
 ## Différences avec le classeur Excel
 

@@ -677,6 +677,29 @@
     return { mois, decalage, jours };
   };
 
+  /* ---------- Partage entre deux postes (fichier commun dans le dossier « save ») ---------- */
+
+  /** Données de l'autre poste à reprendre ? Oui si elles viennent d'un autre poste, qu'elles ont été modifiées
+      après les données d'ici, et qu'on n'a pas déjà dit « Plus tard » pour cette version-là (ignore). */
+  RDJ.partageAProposer = function (local, distant, monPoste, ignore) {
+    if (!distant || !distant.etat || !distant.poste || distant.poste === monPoste) return false;
+    const le = distant.etat.modifieLe || '';
+    return !!le && le > ((local && local.modifieLe) || '') && le !== ignore;
+  };
+
+  /** Reprend les données de l'autre poste (plus récentes) en gardant toutes les nuits de l'historique des deux :
+      une nuit présente des deux côtés est prise chez l'autre poste. */
+  RDJ.fusionnerEtats = function (local, distant) {
+    const parDate = new Map();
+    for (const l of (local && local.recap) || []) parDate.set(l.date, l);
+    for (const l of distant.recap || []) parDate.set(l.date, l);
+    const recap = [...parDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const sauv = [local && local.derniereSauvegarde, distant.derniereSauvegarde].filter(Boolean).sort();
+    const r = { ...distant, recap, derniereSauvegarde: sauv.length ? sauv[sauv.length - 1] : null };
+    delete r._partage;
+    return r;
+  };
+
   /** Ajoute ou remplace la journée dans l'historique (jamais de doublon), trié par date. */
   RDJ.majRecap = function (recap, ligne) {
     const res = (recap || []).filter((l) => l.date !== ligne.date);

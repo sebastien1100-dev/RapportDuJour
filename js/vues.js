@@ -1638,6 +1638,7 @@
             </div>
             <label class="rg-case"><input type="checkbox" data-reglage="sauvegardeHebdo"${ctx.etat.reglages.sauvegardeHebdo ? ' checked' : ''}>
               <span><b>Sauvegarde hebdomadaire automatique</b><small>À l'ouverture, une sauvegarde est faite si la dernière date de 7 jours ou plus.</small></span></label>
+            <p class="aide rg-sous"><b>Deux ordinateurs ?</b> Choisissez sur chacun le même dossier (celui de l'appli, par le réseau sur l'autre poste) : les données se synchronisent toutes seules (historique compris). Dans Chrome, répondez « Autoriser à chaque visite » quand il demande l'accès.</p>
           </section>
 
           <section class="carte rg-carte rg-code">
