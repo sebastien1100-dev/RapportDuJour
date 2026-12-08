@@ -281,14 +281,19 @@
   function ajusterFeuilles() {
     const mode = modeAffichage();
     document.querySelectorAll('#vue .papier').forEach((p) => {
-      const f = p.querySelector('.feuille');
+      // toutes les pages de la feuille (le rapport en a deux) à la même taille, calculée sur la première
+      const fs = p.querySelectorAll('.feuille');
+      const f = fs[0];
       if (!f) return;
-      f.style.zoom = 1;
-      if (/^\d+$/.test(mode)) { f.style.zoom = (Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, +mode)) / 100).toFixed(3); return; }
-      // « Largeur » : la feuille occupe toute la largeur de la fenêtre
-      const cs = getComputedStyle(p);
-      const z = Math.max(0.5, Math.min(3, (p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4) / f.offsetWidth));
-      f.style.zoom = z.toFixed(3);
+      fs.forEach((x) => { x.style.zoom = 1; });
+      let z;
+      if (/^\d+$/.test(mode)) z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, +mode)) / 100;
+      else {
+        // « Largeur » : la feuille occupe toute la largeur de la fenêtre
+        const cs = getComputedStyle(p);
+        z = Math.max(0.5, Math.min(3, (p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4) / f.offsetWidth));
+      }
+      fs.forEach((x) => { x.style.zoom = z.toFixed(3); });
     });
     // bandeaux du haut (en-tête, sous-onglets, réglages) à la largeur de la feuille affichée :
     // toute la largeur en mode « Largeur », la largeur de la feuille en mode « Ajuster » ou au curseur
@@ -1092,12 +1097,13 @@
   function apercu(titre, feuille, copies, rectoSeulFdc) {
     const esc = RDJ.vues.esc;
     const paysage = feuille.includes('feuille paysage');
+    const nbPages = feuille.split('class="feuille ').length - 1;  // le rapport en a deux
     const a = $('#apercu');
     a.innerHTML = `
       <div class="apercu-barre">
         <div class="apercu-titre">
           <b>Aperçu avant impression · ${esc(titre)}</b>
-          <span>A4 ${paysage ? 'paysage' : 'portrait'} · noir et blanc · ${copies} exemplaire${copies > 1 ? 's' : ''}${rectoSeulFdc && rectoVerso() ? ' · recto seul (verso blanc)' : ''}</span>
+          <span>A4 ${paysage ? 'paysage' : 'portrait'} · noir et blanc${nbPages > 1 ? ' · ' + nbPages + ' pages' : ''} · ${copies} exemplaire${copies > 1 ? 's' : ''}${rectoSeulFdc && rectoVerso() ? ' · recto seul (verso blanc)' : ''}</span>
         </div>
         <div class="apercu-boutons">
           <button class="btn" data-action="apercu-fermer">Fermer</button>
@@ -1165,10 +1171,11 @@
         ...(choix.plan ? [RDJ.vues.feuillePlan(ctx)] : []),
         ...(choix.recap ? [RDJ.vues.feuilleRecap(ctx)] : []),
       ];
-      // recto verso : rapport, cuisson, plan et historique d'abord (ils partagent les feuilles),
-      // puis chaque feuille de chambre seule sur sa feuille
+      // recto verso : rapport (ses deux pages sur une feuille), cuisson, plan et historique d'abord,
+      // puis chaque feuille de chambre seule sur sa feuille (on compte les pages, pas les feuilles)
+      const pages = autres.join('').split('class="feuille ').length - 1;
       const feuilles = rectoVerso()
-        ? [...autres, ...rectoSeul(fdc, autres.length)]
+        ? [...autres, ...rectoSeul(fdc, pages)]
         : [...autres.slice(0, choix.rapport ? 1 : 0), ...fdc, ...autres.slice(choix.rapport ? 1 : 0)];
       if (!feuilles.length) return notice('Aucune feuille cochée pour les impressions de la nuit (onglet Réglages).', 'alerte');
       imprimer(feuilles);

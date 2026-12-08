@@ -1094,7 +1094,9 @@ body.depot .voile-depot { display: grid; }
 .nb .b-plan .buffet-svg { filter: grayscale(1); }
 
 /* Rapport */
-.r-tete { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: .6mm solid var(--accent); padding-bottom: 2mm; }
+.r-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; border-bottom: .6mm solid var(--accent); padding-bottom: 2mm; }
+.r-tete .r-import { margin-left: auto; }
+.r-page { align-self: center; flex: none; border: .3mm solid currentColor; border-radius: 1.5mm; padding: .5mm 2mm; font-size: 9pt; font-weight: 700; }
 .r-import { text-align: right; font-size: 7.5pt; color: #555; }
 .r-tuiles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2mm; margin-top: 3mm; }
 .r-tuile { border: .3mm solid #b9ddd8; border-radius: 1.5mm; padding: 1.2mm 2mm; background: var(--marine-clair); }
@@ -1131,7 +1133,7 @@ body.depot .voile-depot { display: grid; }
 .r-enc-grp h3 small { flex-basis: 100%; }
 .r-enc-grp .grp { font-size: 8pt; line-height: 1.35; }
 /* la grille prend toute la hauteur libre de la page : les lignes s'agrandissent quand il y a peu de chambres */
-.r-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-top: 3mm; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.r-grille { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5mm; margin-top: 3mm; align-items: stretch; flex: 1 1 auto; min-height: 0; }
 .r-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
 .r-table thead tr { height: 4.5mm; }
 .r-table.petite { font-size: 7pt; }
@@ -1171,6 +1173,42 @@ body.depot .voile-depot { display: grid; }
 .nb .r-table tr.noshow td { color: #555; background: #fff; }
 .nb .r-table tr.noshow td.statut { color: #000; }
 .r-modifs { margin-top: 2mm; font-size: 7.5pt; font-weight: 600; color: var(--accent); }
+.r-legende .r-suite { margin-left: auto; font-style: italic; }
+
+/* Rapport, page 2 « Caisse et chiffres » : à gauche ce qui reste à payer, à droite les chiffres et le tableau par type */
+.feuille.r-p2 { display: flex; flex-direction: column; }
+.r2-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 4mm; }
+.r2-gauche, .r2-droite { display: flex; flex-direction: column; gap: 3mm; min-height: 0; }
+.r2-gauche h3 { margin: 0 0 1.5mm; font-size: 8.5pt; display: flex; align-items: center; gap: 2mm; }
+.r2-gauche h3 small { font-weight: 400; font-size: 7pt; color: #555; }
+.r2-gauche .aucune { margin: 0; font-size: 8pt; color: #555; }
+.r2-gauche .r-enc-ind { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 2mm 2.5mm; }
+.r2-gauche .r-enc-ind ul { display: block; }
+.r2-gauche .r-enc-ind li { display: grid; grid-template-columns: 11mm minmax(0, 1fr) 17mm 22mm 13mm 5mm; gap: 2mm; align-items: center; height: 7mm; font-size: 9pt; }
+.r2-gauche .r-enc-ind ul.serre li { height: 5mm; font-size: 8pt; }
+.r2-gauche .r-enc-ind li .du { text-align: right; }
+.r2-gauche .r-enc-ind li .mode { font-size: 7pt; color: #555; text-align: center; }
+.r2-gauche .r-enc-ind li .case { width: 4mm; height: 4mm; border: .3mm solid #000; justify-self: center; }
+.r2-encaisse { margin: auto 0 0; padding-top: 3mm; font-size: 9pt; }
+.r-enc-ind .a-remplir.long { width: 20mm; }
+.r2-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.r2-deux .r-enc-grp { padding: 2mm 2.5mm; min-height: 22mm; }
+.r2-droite .r-tuiles { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 0; }
+.r-tuile small { display: block; font-size: 6.5pt; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r2-bloc { flex: 1; min-height: 0; border: .3mm solid #b5b5b5; border-radius: 1.5mm; padding: 2mm 2.5mm; display: flex; flex-direction: column; gap: 2.5mm; }
+.r2-bloc h3 { margin: 0; font-size: 8.5pt; color: var(--marine); letter-spacing: .04em; text-transform: uppercase; }
+.r2-types { width: 100%; border-collapse: collapse; font-size: 9pt; font-variant-numeric: tabular-nums; }
+.r2-types th { background: var(--marine); color: #fff; font-size: 7pt; font-weight: 600; padding: 1mm 1.2mm; text-align: right; white-space: nowrap; }
+.r2-types td { padding: 2.4mm 1.2mm; border-bottom: .2mm solid #ccc; text-align: right; font-size: 10pt; }
+.r2-types th:first-child, .r2-types td:first-child { text-align: left; }
+.r2-types td small { font-size: 7pt; color: #555; }
+.r2-types tr.tot td { font-weight: 700; border-top: .4mm solid #000; border-bottom: 0; }
+.r2-pdj { font-size: 8.5pt; }
+.nb .r2-bloc { border-color: #000; }
+.nb .r2-gauche h3 small, .nb .r2-gauche .aucune, .nb .r-tuile small, .nb .r2-types td small, .nb .r2-gauche .r-enc-ind li .mode { color: #000; }
+/* écran et aperçu : les deux pages l'une sous l'autre */
+.papier .feuille + .feuille { margin-top: 16px; }
+.apercu-page .feuille + .feuille { margin-top: 24px; }
 .r-legende {
   margin-top: auto; padding-top: 1.6mm; border-top: .3mm solid #999;
   display: flex; flex-wrap: wrap; align-items: center; gap: 1mm 6mm; font-size: 7.5pt;

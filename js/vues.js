@@ -38,26 +38,17 @@
     return parties.length ? 'MODIFIÉ À LA MAIN : ' + parties.join('  ·  ') : '';
   }
 
+  /* Rapport du jour, deux pages A4 paysage :
+     page 1, la liste des chambres en deux colonnes (toute la page) ;
+     page 2, « Caisse et chiffres » : à gauche ce qui reste à payer (départs à encaisser, groupes, autres non payées),
+     à droite les chiffres de la nuit et un tableau par type (occupation, départs, disponibles, arrivées). */
   V.feuilleRapport = function (ctx) {
     const { nuit, chiffres: c, grille } = ctx;
     const demain = RDJ.jours(nuit, 1);
-    // hauteur minimale des lignes de la grille : la page doit tenir sur une feuille A4 paysage,
-    // l'encadré « À encaisser » (3 chambres par ligne) et la liste des autres prennent sur la grille.
-    // Avec peu de chambres, la grille s'étire ensuite pour occuper toute la hauteur restante (CSS .r-grille).
-    const rangsEnc = Math.max(1, Math.ceil(c.aEncaisser.length / 3), c.groupes.length);
-    const hEnc = 8 + rangsEnc * 5.4 + (c.nonPayeesRestent.length ? 5 : 0);
-    const hLigne = Math.min(6.4, (108 - Math.max(0, hEnc - 16)) / Math.max(grille.parBloc, 1)); // 4 mm pris par la ligne « Sources »
+    // hauteur minimale des lignes : la liste tient sur la page 1 (environ 150 mm pour les lignes) ;
+    // avec peu de chambres, la grille s'étire pour occuper toute la page (CSS .r-grille)
+    const hLigne = Math.min(6.4, 150 / Math.max(grille.parBloc, 1));
     const petite = hLigne < 4.6;
-
-    const tuiles = [
-      ['Chambres occupées  (' + pct(c.taux) + ')', c.chambres],
-      ['Clients', c.clients],
-      ['Départ', c.departs],
-      ['Recouches', c.recouches],
-      ['Petits déj. (couverts)', c.pdj],
-      ['Non payées', c.nonPayees.length],
-      ['Groupe non payées', c.groupeNonPayees.length],
-    ].map(([l, v]) => `<div class="r-tuile${l === 'Non payées' && v > 0 ? ' alerte' : ''}"><span>${esc(l)}</span><b>${v}</b></div>`).join('');
 
     const bloc = (lignes) => `
       <table class="r-table${petite ? ' petite' : ''}">
@@ -96,51 +87,75 @@
       </table>`;
 
     const modifs = texteModifs(ctx.modifs, ctx.ajouts);
+    const imp = !!ctx.imp;
+    const nb = (n) => (imp ? n : '—');
+    const tete = (titre, page) => `
+      <header class="r-tete">
+        <div>
+          <h1>${titre}</h1>
+          <div class="sous">Nuit du ${esc(RDJ.dateFr(nuit))} au ${esc(RDJ.dateFr(demain))}  ·  ${esc(ctx.cfg.hotel)}</div>
+        </div>
+        <div class="r-import">${ctx.imp ? 'Import : ' + esc(ctx.imp.fichier) + '<br>le ' + esc(RDJ.dateFr(ctx.imp.importeLe.slice(0, 10)) + ' à ' + ctx.imp.importeLe.slice(11, 16)) : 'Aucune donnée importée'}${ctx.soldes ? '<br>Départs : ' + esc(ctx.soldes.fichier) : ''}</div>
+        <span class="r-page">${page}</span>
+      </header>`;
+    const titre = 'RAPPORT DU ' + esc(titreJour(demain).toUpperCase());
 
-    // Encadré « À encaisser » : chambres individuelles non payées qui partent demain, avec leur
-    // montant dû (case à remplir à la main tant que l'export ne donne pas le solde).
-    // Les autres non payées (elles restent) : simple liste, sans montant. Groupes à part.
+    /* --- Page 2, à gauche : la caisse --- */
+    // départs non payés : montant dû (ou ligne à remplir), mode de paiement et case « encaissé » à cocher au stylo
     const encaisser = c.aEncaisser.length
-      ? `<ul>${c.aEncaisser.map((e) => `<li>
+      ? `<ul class="${c.aEncaisser.length > 14 ? 'serre' : ''}">${c.aEncaisser.map((e) => `<li>
           <b class="no">${esc(e.chambre)}</b>
           <span class="nom">${esc(e.nom)}</span>
           <i class="src" title="${esc(e.source.brut)}">${esc(e.source.nom)}</i>
           <span class="du">${e.montant !== null ? esc(RDJ.formatMontant(e.montant)) : '<i class="a-remplir"></i>€'}</span>
+          <span class="mode">Esp. / CB</span>
+          <span class="case" aria-hidden="true"></span>
         </li>`).join('')}</ul>`
       : '<p class="aucune">Aucun départ non payé</p>';
-    const restent = c.nonPayeesRestent.length
-      ? `<p class="r-restent"><b>Autres non payées :</b> ${esc(c.nonPayeesRestent.join(', '))}</p>`
-      : '';
     const totalDu = c.totalDu !== null ? `<span class="total">Total dû : ${esc(RDJ.formatMontant(c.totalDu))}</span>` : '';
     const groupes = c.groupes.length
       ? c.groupes.map((g) => `<div class="grp"><b>Groupe ${esc(g.id)}</b> (${g.chambres.length} ch.) : ${esc(g.chambres.join(', '))}</div>`).join('')
-      : '<p class="aucune">Aucune chambre</p>';
+      : '<p class="aucune">Aucun groupe non payé</p>';
+    const restent = c.nonPayeesRestent.length
+      ? `<p class="r-restent">${esc(c.nonPayeesRestent.join(', '))}</p><p class="aucune">à encaisser avant leur départ</p>`
+      : '<p class="aucune">Aucune</p>';
+
+    /* --- Page 2, à droite : les chiffres et le tableau par type --- */
+    const tuile = (lib, v, detail, cls) => `<div class="r-tuile${cls ? ' ' + cls : ''}"><span>${esc(lib)}</span><b>${v}</b><small>${detail}</small></div>`;
+    const tuiles = [
+      tuile('Chambres occupées', nb(c.chambres), `${imp ? pct(c.taux) + ' · ' : ''}${ctx.cfg.nbChambres} ch.`),
+      tuile('Clients', nb(c.clients), imp && c.chambres ? (c.clients / c.chambres).toFixed(1).replace('.', ',') + ' par ch.' : ''),
+      tuile('Départs', nb(c.departs), imp ? plur(c.recouches, 'recouche') : ''),
+      tuile('Petits déj.', nb(c.pdj), 'couverts'),
+      tuile('Non payées', nb(c.nonPayees.length), imp ? 'groupes : ' + c.groupeNonPayees.length : '', imp && c.nonPayees.length ? 'alerte' : ''),
+    ].join('');
+    const types = ctx.cfg.typesChambre;
+    const pt = ctx.parType || {};
+    const T = (code) => pt[code] || { total: 0, occupees: 0, departs: 0, recouches: 0, libres: 0, aFaire: 0, dispo: 0 };
+    const somme = (cle) => types.reduce((s, t) => s + T(t.code)[cle], 0) + (pt[''] ? pt[''][cle] : 0);
+    const a = ctx.arrivees, prep = ctx.aPreparer || {};
+    const aPrep = (code) => (prep[code] ? prep[code].aPreparer + (prep[code].manque ? ' · manque ' + prep[code].manque : '') : 0);
+    const totPrep = types.reduce((s, t) => s + (prep[t.code] ? prep[t.code].aPreparer : 0), 0);
+    const ligneType = (cls, lib, cells, titre) => `<tr class="${cls}"${titre ? ` title="${esc(titre)}"` : ''}><td>${lib}</td>${cells.map((v) => `<td>${v}</td>`).join('')}</tr>`;
+    const tableau = `
+      <table class="r2-types">
+        <thead><tr><th>Type</th><th>Chambres</th><th>Occupées</th><th>Départs</th><th>Recouches</th><th>Dispo après dép.</th><th>Arrivées${a ? ' du ' + esc(RDJ.dateFr(a.date).slice(0, 5)) : ''}</th><th>À préparer</th></tr></thead>
+        <tbody>
+          ${types.map((t) => ligneType('', `<b>${esc(t.code)}</b>`,
+            [T(t.code).total, nb(T(t.code).occupees), nb(T(t.code).departs), nb(T(t.code).recouches), nb(T(t.code).dispo), a ? a.parType[t.code] || 0 : '—', a ? aPrep(t.code) : '—'], t.nom)).join('')}
+          ${ligneType('tot', 'Total', [somme('total') || ctx.cfg.nbChambres, nb(c.chambres), nb(c.departs), nb(c.recouches), nb(somme('dispo')), a ? a.total : '—', a ? totPrep : '—'])}
+        </tbody>
+      </table>`;
+    const sources = c.parSource.filter((s) => s.chambres).map((s) =>
+      `<span title="${esc(s.detail && s.detail.length ? s.detail.join(', ') : s.nom)}"><i>${esc(s.code)}</i> ${esc(s.nom)} <b>${s.chambres}</b> <small>(${pct(c.chambres ? s.chambres / c.chambres : 0)})</small></span>`).join('') || ' —';
+    const cfg = ctx.cfg;
+    const cuisson = cfg.produitsPdj.filter((p) => p.groupe === 'cuisson' || p.id === 'crepes')
+      .map((p) => ({ p, n: RDJ.quantitePdj(p, ctx.pdjNombre, ctx.pdjType, cfg.coefLoisir) })).filter((x) => x.n > 0);
+    const plaques = cfg.produitsPdj.filter((p) => p.viennoiserie).reduce((s, p) => s + RDJ.plaques(RDJ.quantitePdj(p, ctx.pdjNombre, ctx.pdjType, cfg.coefLoisir), cfg.piecesParPlaque), 0);
 
     return `
-    <div class="feuille paysage rapport">
-      <header class="r-tete">
-        <div>
-          <h1>RAPPORT DU ${esc(titreJour(demain).toUpperCase())}</h1>
-          <div class="sous">Nuit du ${esc(RDJ.dateFr(nuit))} au ${esc(RDJ.dateFr(demain))}  ·  ${esc(ctx.cfg.hotel)}</div>
-        </div>
-        <div class="r-import">${ctx.imp ? 'Import : ' + esc(ctx.imp.fichier) + '<br>le ' + esc(RDJ.dateFr(ctx.imp.importeLe.slice(0, 10)) + ' à ' + ctx.imp.importeLe.slice(11, 16)) : 'Aucune donnée importée'}${ctx.soldes ? '<br>Départs : ' + esc(ctx.soldes.fichier) : ''}</div>
-      </header>
-      <div class="r-tuiles">${tuiles}</div>
-      <div class="r-sources"><b>Sources :</b>${c.parSource.filter((s) => s.chambres).map((s) =>
-        `<span title="${esc(s.detail && s.detail.length ? s.detail.join(', ') : s.nom)}"><i>${esc(s.code)}</i> ${esc(s.nom)} <b>${s.chambres}</b> <small>(${pct(c.chambres ? s.chambres / c.chambres : 0)})</small></span>`).join('') || ' —'}</div>
-      <div class="r-encaisser">
-        <div>
-          <section class="r-enc-ind">
-            <h3><span>À ENCAISSER</span> Départs non payés (${c.aEncaisser.length})${totalDu}</h3>
-            ${encaisser}
-          </section>
-          ${restent}
-        </div>
-        <section class="r-enc-grp">
-          <h3>Groupes non payés</h3>
-          ${groupes}
-        </section>
-      </div>
+    <div class="feuille paysage rapport r-p1">
+      ${tete(titre, '1 / 2')}
       <div class="r-grille">${grille.blocs.map(bloc).join('')}</div>
       <div class="r-modifs">${esc(modifs)}</div>
       <footer class="r-legende">
@@ -153,7 +168,33 @@
         <span><i class="ech npg">GRP</i>Groupe non payé, réglé en une fois</span>
         <span><i class="ech mod">Oui</i>Modifié à la main</span>
         <span><i class="ech aj">005</i>Chambre ajoutée à la main</span>
+        <span class="r-suite">Caisse et chiffres : page 2</span>
       </footer>
+    </div>
+    <div class="feuille paysage rapport r-p2">
+      ${tete(titre + ' · CAISSE ET CHIFFRES', '2 / 2')}
+      <div class="r2-corps">
+        <div class="r2-gauche">
+          <section class="r-enc-ind">
+            <h3><span>À ENCAISSER</span> Départs non payés (${c.aEncaisser.length})${totalDu}</h3>
+            ${encaisser}
+            <p class="r2-encaisse"><b>Encaissé cette nuit :</b> <i class="a-remplir long"></i>€ espèces  ·  <i class="a-remplir long"></i>€ CB</p>
+          </section>
+          <div class="r2-deux">
+            <section class="r-enc-grp"><h3>Groupes non payés</h3>${groupes}</section>
+            <section class="r-enc-grp"><h3>Autres non payées <small>(recouches)</small></h3>${restent}</section>
+          </div>
+        </div>
+        <div class="r2-droite">
+          <div class="r-tuiles">${tuiles}</div>
+          <section class="r2-bloc">
+            <h3>Par type de chambre</h3>
+            ${tableau}
+            <div class="r-sources"><b>Sources :</b>${sources}</div>
+            <div class="r2-pdj"><b>Cuisson PDJ</b> (${nb(ctx.pdjNombre)} couverts${imp ? ' · ' + plur(plaques, 'plaque') + ' de viennoiseries' : ''}) : ${cuisson.length ? cuisson.map((x) => `${x.n} ${esc(x.p.nom.toLowerCase())}`).join(' · ') : '—'}</div>
+          </section>
+        </div>
+      </div>
     </div>`;
   };
 
@@ -1610,7 +1651,7 @@
                 </div>`).join('')}
             </div>
             <label class="rg-case"><input type="checkbox" data-reglage="rectoVerso"${r.rectoVerso ? ' checked' : ''}>
-              <span><b>L'imprimante imprime en recto verso</b><small>Chaque feuille de chambre reste seule sur sa feuille (une page blanche est ajoutée derrière). Le rapport, la cuisson PDJ, le plan et l'historique peuvent partager une feuille (rapport au recto, cuisson au verso).</small></span></label>
+              <span><b>L'imprimante imprime en recto verso</b><small>Chaque feuille de chambre reste seule sur sa feuille (une page blanche est ajoutée derrière). Le rapport tient sur les deux faces d'une feuille ; la cuisson PDJ, le plan et l'historique se suivent ensuite.</small></span></label>
           </section>
 
           <section class="carte rg-carte">

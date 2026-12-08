@@ -386,7 +386,7 @@
       egal('plan : statuts = feuille de chambre', ['depart', 'recouche', 'libre', 'hs'].map((k) => stp.filter((s) => s.statut === k).length), [40, 29, 11, 1]);
 
       const g = RDJ.grilleRapport(res, nuit);
-      egal('grille : 23 lignes par bloc', g.parBloc, 23);
+      egal('grille : 35 lignes par bloc (2 blocs)', g.parBloc, 35);
       egal('grille : toutes les chambres', g.blocs.flat().length, 69);
 
       const hors = RDJ.chambresHorsPlan(RDJ.CONFIG_DEFAUT.planFdc, res);

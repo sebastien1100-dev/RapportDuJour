@@ -8,6 +8,14 @@
 
   RDJ.CHANGELOG = [
     {
+      version: '3.53', date: '2026-12-08', titre: 'Rapport sur deux pages : la liste, puis la caisse et les chiffres',
+      changements: [
+        ['amelioration', "Page 1 : toute la page pour la liste des chambres, en deux colonnes au lieu de trois ; noms, dates et statuts sont en entier, et 81 chambres tiennent encore."],
+        ['nouveau', "Page 2 « Caisse et chiffres » : à gauche, les départs à encaisser avec leur montant, « Esp. / CB », une case à cocher et une ligne « Encaissé cette nuit », puis les groupes et les autres non payées ; à droite, les chiffres de la nuit, un tableau par type (occupées, départs, recouches, disponibles, arrivées, à préparer), les sources et la cuisson PDJ."],
+        ['amelioration', "À l'écran et dans l'aperçu, les deux pages s'affichent l'une sous l'autre. En recto verso, le rapport tient sur les deux faces d'une feuille."],
+      ],
+    },
+    {
       version: '3.52', date: '2026-12-01', titre: 'Partage des données entre deux ordinateurs',
       changements: [
         ['nouveau', "Deux ordinateurs peuvent partager leurs données (historique compris) : sur chacun, choisissez le même dossier dans Réglages → Sauvegarde (celui de l'appli, par le réseau sur l'autre poste). Chaque poste y garde ses données à jour dans le fichier RapportDuJour_partage.json."],

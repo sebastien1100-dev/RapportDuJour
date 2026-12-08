@@ -580,11 +580,11 @@
     };
   };
 
-  /** Grille répartie à parts égales sur 3 blocs. */
+  /** Grille répartie à parts égales sur 2 blocs (page 1 du rapport, toute la page pour la liste). */
   RDJ.grilleRapport = function (reservations, nuit) {
     const lignes = reservations.map((r) => RDJ.ligneGrille(r, nuit));
-    const parBloc = Math.max(1, Math.ceil(lignes.length / 3));
-    return { parBloc, blocs: [0, 1, 2].map((b) => lignes.slice(b * parBloc, (b + 1) * parBloc)) };
+    const parBloc = Math.max(1, Math.ceil(lignes.length / 2));
+    return { parBloc, blocs: [0, 1].map((b) => lignes.slice(b * parBloc, (b + 1) * parBloc)) };
   };
 
   /** Colonnes « source » du récap : celles de la config, plus « Autre » si une nuit en a. */

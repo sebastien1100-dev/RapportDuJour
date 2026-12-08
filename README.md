@@ -120,7 +120,7 @@ Une chambre dont la date de fin est passée est ignorée, une chambre occupée g
 
 **Montant dû** : si l'export contient une colonne *Solde* (ou *Montant dû*, *Reste à payer*, *Balance*),
 le montant s'affiche à côté de chaque chambre individuelle non payée **qui part le jour du rapport**, dans l'encadré
-« À encaisser ». Les autres non payées sont listées dessous, sans montant.
+« À encaisser » de la page 2 du rapport. Les autres non payées sont listées dessous, sans montant.
 Sans cette colonne, une case est laissée pour l'écrire à la main. Les groupes n'ont pas de montant par chambre.
 
 Les fichiers `.xls` (ancien format) ne sont pas lus : exporter en `.xlsx` ou `.csv`.

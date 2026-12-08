@@ -26,7 +26,8 @@ dans le navigateur (double-clic sur `index.html`). Toute la conversation avec l'
   Regrouper dans une même version les retouches d'une même fonctionnalité ; ne pas y noter les retouches du
   Change log lui-même. Le numéro de version de Réglages vient de cette liste.
 - **Écran en couleurs Campanile** (vert `--accent: #157f77`, marine `--marine: #1c2a48`), **impressions toujours
-  en noir et blanc** (conteneur `.nb`) et sur **une seule page A4** : vérifier dans l'aperçu.
+  en noir et blanc** (conteneur `.nb`) et sur **une seule page A4** (sauf le rapport : deux pages, la liste puis
+  « Caisse et chiffres ») : vérifier dans l'aperçu.
 - Le bouton « Imprimer … » de chaque onglet ouvre l'aperçu avant impression.
 - Style commun : en-tête d'onglet `teteEcran()` avec liseré de couleur, cartes arrondies (14 px).
 - Affichage testé en 1440 × 900 (MacBook Air), 1920 × 1080 et 3440 × 1440.
