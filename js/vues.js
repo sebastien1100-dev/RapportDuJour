@@ -100,58 +100,72 @@
       </header>`;
     const titre = 'RAPPORT DU ' + esc(titreJour(demain).toUpperCase());
 
-    /* --- Page 2, à gauche : la caisse --- */
-    // départs non payés : montant dû (ou ligne à remplir), mode de paiement et case « encaissé » à cocher au stylo
-    const encaisser = c.aEncaisser.length
-      ? `<ul class="${c.aEncaisser.length > 14 ? 'serre' : ''}">${c.aEncaisser.map((e) => `<li>
-          <b class="no">${esc(e.chambre)}</b>
-          <span class="nom">${esc(e.nom)}</span>
-          <i class="src" title="${esc(e.source.brut)}">${esc(e.source.nom)}</i>
-          <span class="du">${e.montant !== null ? esc(RDJ.formatMontant(e.montant)) : '<i class="a-remplir"></i>€'}</span>
-          <span class="mode">Esp. / CB</span>
-          <span class="case" aria-hidden="true"></span>
-        </li>`).join('')}</ul>`
-      : '<p class="aucune">Aucun départ non payé</p>';
-    const totalDu = c.totalDu !== null ? `<span class="total">Total dû : ${esc(RDJ.formatMontant(c.totalDu))}</span>` : '';
-    const groupes = c.groupes.length
-      ? c.groupes.map((g) => `<div class="grp"><b>Groupe ${esc(g.id)}</b> (${g.chambres.length} ch.) : ${esc(g.chambres.join(', '))}</div>`).join('')
-      : '<p class="aucune">Aucun groupe non payé</p>';
-    const restent = c.nonPayeesRestent.length
-      ? `<p class="r-restent">${esc(c.nonPayeesRestent.join(', '))}</p><p class="aucune">à encaisser avant leur départ</p>`
-      : '<p class="aucune">Aucune</p>';
-
-    /* --- Page 2, à droite : les chiffres et le tableau par type --- */
-    const tuile = (lib, v, detail, cls) => `<div class="r-tuile${cls ? ' ' + cls : ''}"><span>${esc(lib)}</span><b>${v}</b><small>${detail}</small></div>`;
+    /* --- Page 2 « Tableau de bord » : les chiffres de la nuit, un tableau par type, puis la caisse,
+       le petit déjeuner et des lignes pour les remarques de la nuit --- */
+    const tuile = (lib, v, cls) => `<div class="r-tuile${cls ? ' ' + cls : ''}"><span>${esc(lib)}</span><b>${v}</b></div>`;
     const tuiles = [
-      tuile('Chambres occupées', nb(c.chambres), `${imp ? pct(c.taux) + ' · ' : ''}${ctx.cfg.nbChambres} ch.`),
-      tuile('Clients', nb(c.clients), imp && c.chambres ? (c.clients / c.chambres).toFixed(1).replace('.', ',') + ' par ch.' : ''),
-      tuile('Départs', nb(c.departs), imp ? plur(c.recouches, 'recouche') : ''),
-      tuile('Petits déj.', nb(c.pdj), 'couverts'),
-      tuile('Non payées', nb(c.nonPayees.length), imp ? 'groupes : ' + c.groupeNonPayees.length : '', imp && c.nonPayees.length ? 'alerte' : ''),
+      tuile('Chambres occupées' + (imp ? '  (' + pct(c.taux) + ')' : ''), nb(c.chambres)),
+      tuile('Clients', nb(c.clients)),
+      tuile('Départs', nb(c.departs)),
+      tuile('Recouches', nb(c.recouches)),
+      tuile('Petits déj. (couverts)', nb(c.pdj)),
+      tuile('Non payées', nb(c.nonPayees.length), imp && c.nonPayees.length ? 'alerte' : ''),
+      tuile('Groupe non payées', nb(c.groupeNonPayees.length)),
     ].join('');
+
+    // tableau par type : occupation, départs, disponibles et arrivées (rapport des arrivées)
     const types = ctx.cfg.typesChambre;
     const pt = ctx.parType || {};
     const T = (code) => pt[code] || { total: 0, occupees: 0, departs: 0, recouches: 0, libres: 0, aFaire: 0, dispo: 0 };
     const somme = (cle) => types.reduce((s, t) => s + T(t.code)[cle], 0) + (pt[''] ? pt[''][cle] : 0);
     const a = ctx.arrivees, prep = ctx.aPreparer || {};
-    const aPrep = (code) => (prep[code] ? prep[code].aPreparer + (prep[code].manque ? ' · manque ' + prep[code].manque : '') : 0);
-    const totPrep = types.reduce((s, t) => s + (prep[t.code] ? prep[t.code].aPreparer : 0), 0);
+    const NOM_COURT = { PMR: 'Accessible', '1K': 'Lit king', '1Q': 'Lit queen', '2S': 'Deux lits' };
     const ligneType = (cls, lib, cells, titre) => `<tr class="${cls}"${titre ? ` title="${esc(titre)}"` : ''}><td>${lib}</td>${cells.map((v) => `<td>${v}</td>`).join('')}</tr>`;
+    const tauxDe = (occ, tot) => (imp && tot ? pct(occ / tot) : '—');
+    const lignesTypes = types.map((t) => {
+      const x = T(t.code), n = a ? a.parType[t.code] || 0 : null, p = prep[t.code];
+      return ligneType('', `${esc(t.code)} · ${esc(NOM_COURT[t.code] || t.nom)}`, [x.total, nb(x.occupees), tauxDe(x.occupees, x.total), nb(x.libres),
+        nb(x.departs), nb(x.recouches), nb(x.dispo), a ? n : '—', a ? (p ? p.aPreparer + (p.manque ? ' · manque ' + p.manque : '') : 0) : '—',
+        a ? Math.max(0, x.dispo - n) : '—'], t.nom);
+    }).join('');
+    const totArr = a ? types.reduce((s, t) => s + (a.parType[t.code] || 0), 0) : 0;
+    const totPrep = types.reduce((s, t) => s + (prep[t.code] ? prep[t.code].aPreparer : 0), 0);
+    const totApres = a ? types.reduce((s, t) => s + Math.max(0, T(t.code).dispo - (a.parType[t.code] || 0)), 0) : 0;
+    const totalCh = somme('total') || ctx.cfg.nbChambres;
     const tableau = `
       <table class="r2-types">
-        <thead><tr><th>Type</th><th>Chambres</th><th>Occupées</th><th>Départs</th><th>Recouches</th><th>Dispo après dép.</th><th>Arrivées${a ? ' du ' + esc(RDJ.dateFr(a.date).slice(0, 5)) : ''}</th><th>À préparer</th></tr></thead>
-        <tbody>
-          ${types.map((t) => ligneType('', `<b>${esc(t.code)}</b>`,
-            [T(t.code).total, nb(T(t.code).occupees), nb(T(t.code).departs), nb(T(t.code).recouches), nb(T(t.code).dispo), a ? a.parType[t.code] || 0 : '—', a ? aPrep(t.code) : '—'], t.nom)).join('')}
-          ${ligneType('tot', 'Total', [somme('total') || ctx.cfg.nbChambres, nb(c.chambres), nb(c.departs), nb(c.recouches), nb(somme('dispo')), a ? a.total : '—', a ? totPrep : '—'])}
+        <thead><tr><th>Type</th><th>Chambres</th><th>Occupées</th><th>Taux</th><th>Libres</th><th>Départs</th><th>Recouches</th><th>Dispo après départ</th><th>Arrivées</th><th>À préparer</th><th>Après arrivées</th></tr></thead>
+        <tbody>${lignesTypes}
+          ${ligneType('tot', 'Total', [totalCh, nb(c.chambres), tauxDe(c.chambres, totalCh), nb(somme('libres')), nb(c.departs), nb(c.recouches), nb(somme('dispo')),
+            a ? totArr : '—', a ? totPrep : '—', a ? totApres : '—'])}
         </tbody>
       </table>`;
-    const sources = c.parSource.filter((s) => s.chambres).map((s) =>
-      `<span title="${esc(s.detail && s.detail.length ? s.detail.join(', ') : s.nom)}"><i>${esc(s.code)}</i> ${esc(s.nom)} <b>${s.chambres}</b> <small>(${pct(c.chambres ? s.chambres / c.chambres : 0)})</small></span>`).join('') || ' —';
+    const sources = c.parSource.filter((s) => s.chambres).map((s) => `${esc(s.nom)} ${s.chambres} (${pct(c.chambres ? s.chambres / c.chambres : 0)})`).join(' · ') || '—';
+
+    // à encaisser : départs non payés, montant dû (ou ligne à remplir) et case « encaissé » à cocher au stylo
+    const encaisser = c.aEncaisser.length
+      ? `<ul class="${c.aEncaisser.length > 12 ? 'serre' : ''}">${c.aEncaisser.map((e) => `<li>
+          <b class="no">${esc(e.chambre)}</b>
+          <span class="nom">${esc(e.nom)}</span>
+          <i class="src" title="${esc(e.source.brut)}">${esc(e.source.nom)}</i>
+          <span class="du">${e.montant !== null ? esc(RDJ.formatMontant(e.montant)) : '<i class="a-remplir"></i>€'}</span>
+          <span class="case" aria-hidden="true"></span>
+        </li>`).join('')}</ul>`
+      : '<p class="aucune">Aucun départ non payé</p>';
+    const autresNonPayes = [
+      ...c.groupes.map((g) => `<b>Groupe ${esc(g.id)}</b> : ${esc(g.chambres.join(', '))}`),
+      ...(c.nonPayeesRestent.length ? [`<span class="d">restent : ${esc(c.nonPayeesRestent.join(', '))}</span>`] : []),
+    ].join(' · ');
+
+    // petit déjeuner : couverts, puis chaque produit cuit réparti en fournées (comme la cuisson PDJ)
     const cfg = ctx.cfg;
-    const cuisson = cfg.produitsPdj.filter((p) => p.groupe === 'cuisson' || p.id === 'crepes')
-      .map((p) => ({ p, n: RDJ.quantitePdj(p, ctx.pdjNombre, ctx.pdjType, cfg.coefLoisir) })).filter((x) => x.n > 0);
-    const plaques = cfg.produitsPdj.filter((p) => p.viennoiserie).reduce((s, p) => s + RDJ.plaques(RDJ.quantitePdj(p, ctx.pdjNombre, ctx.pdjType, cfg.coefLoisir), cfg.piecesParPlaque), 0);
+    const q = (p) => RDJ.quantitePdj(p, ctx.pdjNombre, ctx.pdjType, cfg.coefLoisir);
+    const produitsPdj = cfg.produitsPdj.filter((p) => (p.groupe === 'cuisson' || p.id === 'crepes') && q(p) > 0);
+    const lignesPdj = produitsPdj.map((p) => {
+      const parts = p.viennoiserie ? RDJ.fournees(q(p), cfg.fournees.map((f) => f.part)) : cfg.fournees.map((f, i) => (i === 0 ? q(p) : null));
+      return `<tr><td>${esc(p.nom)}</td>${parts.map((n) => `<td>${n === null ? '' : n || '—'}</td>`).join('')}</tr>`;
+    }).join('');
+    const nomType = { business: 'Business', loisir: 'Loisir', mixte: 'Mixte' }[ctx.pdjType] || '';
 
     return `
     <div class="feuille paysage rapport r-p1">
@@ -168,32 +182,32 @@
         <span><i class="ech npg">GRP</i>Groupe non payé, réglé en une fois</span>
         <span><i class="ech mod">Oui</i>Modifié à la main</span>
         <span><i class="ech aj">005</i>Chambre ajoutée à la main</span>
-        <span class="r-suite">Caisse et chiffres : page 2</span>
+        <span class="r-suite">Tableau de bord et caisse : page 2</span>
       </footer>
     </div>
     <div class="feuille paysage rapport r-p2">
-      ${tete(titre + ' · CAISSE ET CHIFFRES', '2 / 2')}
-      <div class="r2-corps">
-        <div class="r2-gauche">
-          <section class="r-enc-ind">
-            <h3><span>À ENCAISSER</span> Départs non payés (${c.aEncaisser.length})${totalDu}</h3>
-            ${encaisser}
-            <p class="r2-encaisse"><b>Encaissé cette nuit :</b> <i class="a-remplir long"></i>€ espèces  ·  <i class="a-remplir long"></i>€ CB</p>
-          </section>
-          <div class="r2-deux">
-            <section class="r-enc-grp"><h3>Groupes non payés</h3>${groupes}</section>
-            <section class="r-enc-grp"><h3>Autres non payées <small>(recouches)</small></h3>${restent}</section>
-          </div>
-        </div>
-        <div class="r2-droite">
-          <div class="r-tuiles">${tuiles}</div>
-          <section class="r2-bloc">
-            <h3>Par type de chambre</h3>
-            ${tableau}
-            <div class="r-sources"><b>Sources :</b>${sources}</div>
-            <div class="r2-pdj"><b>Cuisson PDJ</b> (${nb(ctx.pdjNombre)} couverts${imp ? ' · ' + plur(plaques, 'plaque') + ' de viennoiseries' : ''}) : ${cuisson.length ? cuisson.map((x) => `${x.n} ${esc(x.p.nom.toLowerCase())}`).join(' · ') : '—'}</div>
-          </section>
-        </div>
+      ${tete(titre + ' · TABLEAU DE BORD', '2 / 2')}
+      <div class="r-tuiles">${tuiles}</div>
+      <section class="r2-bloc r2-types-bloc">
+        <h3><span class="r2-tag">PAR TYPE DE CHAMBRE</span><small>taux d'occupation, départs${a ? ' et arrivées du ' + esc(RDJ.dateFr(a.date).slice(0, 5)) : ' (arrivées : rapport des arrivées non importé)'}</small></h3>
+        ${tableau}
+        <p class="r2-sources"><b>Sources :</b> ${sources}</p>
+      </section>
+      <div class="r2-bas">
+        <section class="r2-bloc r2-enc">
+          <h3><span class="r2-tag">À ENCAISSER</span> (${c.aEncaisser.length})<small>${c.totalDu !== null ? esc(RDJ.formatMontant(c.totalDu)) : ''}</small></h3>
+          ${encaisser}
+          ${autresNonPayes ? `<p class="r2-autres">${autresNonPayes}</p>` : ''}
+        </section>
+        <section class="r2-bloc r2-pdj">
+          <h3><span class="r2-tag">PETIT DÉJEUNER</span><small>${esc(nomType)}</small></h3>
+          <div class="r2-couverts"><b>${nb(ctx.pdjNombre)}</b> couverts</div>
+          ${produitsPdj.length ? `<table class="r2-four"><thead><tr><th>Produit</th>${cfg.fournees.map((f) => `<th>${esc(f.heure)}</th>`).join('')}</tr></thead><tbody>${lignesPdj}</tbody></table>` : ''}
+        </section>
+        <section class="r2-bloc r2-notes">
+          <h3><span class="r2-tag">REMARQUES DE LA NUIT</span></h3>
+          <div class="r2-lignes">${'<i></i>'.repeat(14)}</div>
+        </section>
       </div>
     </div>`;
   };

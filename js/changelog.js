@@ -8,10 +8,10 @@
 
   RDJ.CHANGELOG = [
     {
-      version: '3.53', date: '2026-12-08', titre: 'Rapport sur deux pages : la liste, puis la caisse et les chiffres',
+      version: '3.53', date: '2026-12-08', titre: 'Rapport sur deux pages : la liste, puis le tableau de bord',
       changements: [
         ['amelioration', "Page 1 : toute la page pour la liste des chambres, en deux colonnes au lieu de trois ; noms, dates et statuts sont en entier, et 81 chambres tiennent encore."],
-        ['nouveau', "Page 2 « Caisse et chiffres » : à gauche, les départs à encaisser avec leur montant, « Esp. / CB », une case à cocher et une ligne « Encaissé cette nuit », puis les groupes et les autres non payées ; à droite, les chiffres de la nuit, un tableau par type (occupées, départs, recouches, disponibles, arrivées, à préparer), les sources et la cuisson PDJ."],
+        ['nouveau', "Page 2 « Tableau de bord » : les 7 chiffres de la nuit, un tableau par type (chambres, occupées, taux, libres, départs, recouches, dispo après départ, arrivées, à préparer, après arrivées) avec le total et les sources, puis trois blocs : à encaisser (montant et case à cocher, groupes, autres non payées), petit déjeuner (couverts et produits par fournée) et des lignes « Remarques de la nuit » à remplir au stylo."],
         ['amelioration', "À l'écran et dans l'aperçu, les deux pages s'affichent l'une sous l'autre. En recto verso, le rapport tient sur les deux faces d'une feuille."],
       ],
     },
