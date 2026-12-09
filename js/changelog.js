@@ -8,6 +8,12 @@
 
   RDJ.CHANGELOG = [
     {
+      version: '3.55', date: '2026-12-09', titre: 'Rapport : les no show dans « Remarques de la nuit »',
+      changements: [
+        ['amelioration', "Une chambre passée en no show (double-clic sur son numéro dans le rapport) est écrite dans « Remarques de la nuit » de la page 2 : « 112 — No show », une ligne par chambre, avant les lignes à remplir au stylo."],
+      ],
+    },
+    {
       version: '3.54', date: '2026-12-09', titre: 'Rapport : page 2 en tableau de bord',
       changements: [
         ['amelioration', "Page 2 du rapport « Tableau de bord » : les 7 chiffres de la nuit, un tableau par type (chambres, occupées, taux, libres, départs, recouches, dispo après départ, arrivées, à préparer, après arrivées) avec le total et les sources, puis trois blocs : à encaisser (montant et case à cocher, groupes, autres non payées), petit déjeuner (couverts et produits par fournée) et des lignes « Remarques de la nuit » à remplir au stylo."],

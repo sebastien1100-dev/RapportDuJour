@@ -900,7 +900,7 @@
           ok: 'Passer en no show', danger: true,
         });
         if (!ok) return;
-        liste.push({ chambre, type: 'NOSHOW' });
+        if (trouver(['NOSHOW']) < 0) liste.push({ chambre, type: 'NOSHOW' });  // jamais deux fois la même chambre
         notice('Chambre ' + chambre + ' passée en no show.', 'ok');
       }
       return apresModifRapport();

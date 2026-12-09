@@ -1210,6 +1210,8 @@ body.depot .voile-depot { display: grid; }
 .r2-four th:first-child, .r2-four td:first-child { text-align: left; }
 .r2-lignes { display: flex; flex-direction: column; }
 .r2-lignes i { display: block; height: 6.5mm; border-bottom: .25mm dotted #888; }
+.r2-lignes i.ecrit { font-style: normal; font-size: 10pt; line-height: 6.5mm; padding-left: 1mm; white-space: nowrap; overflow: hidden; }
+.r2-lignes i.ecrit b { font-size: 10.5pt; }
 .nb .r2-bloc { border-color: #000; }
 .nb .r2-tag { background: #000; }
 .nb .r2-bloc h3 small, .nb .r2-enc .src, .nb .r2-enc .aucune, .nb .r2-autres .d, .nb .r2-types th, .nb .r2-four th { color: #000; }

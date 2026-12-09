@@ -167,6 +167,10 @@
     }).join('');
     const nomType = { business: 'Business', loisir: 'Loisir', mixte: 'Mixte' }[ctx.pdjType] || '';
 
+    // remarques de la nuit déjà connues : chambres passées en no show (double-clic sur le numéro), une par ligne
+    const remarques = (ctx.noShows || []).slice().sort((x, y) => String(x).localeCompare(String(y), 'fr', { numeric: true }))
+      .map((ch) => `<b>${esc(ch)}</b> — No show`);
+
     return `
     <div class="feuille paysage rapport r-p1">
       ${tete(titre, '1 / 2')}
@@ -206,7 +210,7 @@
         </section>
         <section class="r2-bloc r2-notes">
           <h3><span class="r2-tag">REMARQUES DE LA NUIT</span></h3>
-          <div class="r2-lignes">${'<i></i>'.repeat(14)}</div>
+          <div class="r2-lignes">${remarques.map((t) => `<i class="ecrit">${t}</i>`).join('')}${'<i></i>'.repeat(Math.max(4, 14 - remarques.length))}</div>
         </section>
       </div>
     </div>`;
