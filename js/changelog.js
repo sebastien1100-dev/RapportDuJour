@@ -8,6 +8,13 @@
 
   RDJ.CHANGELOG = [
     {
+      version: '3.56', date: '2026-12-14', titre: 'Feuille de chambre : « À vérifier »',
+      changements: [
+        ['nouveau', "Nouvel état au double-clic sur une chambre de la feuille de chambre : « À vérifier », précédé d'un triangle « ! », dans une case encadrée d'un gros trait (orange à l'écran, noir à l'impression). Il vient après « Ne pas déranger » : vide → B → R → BR → Ne pas faire → Ne pas déranger → À vérifier → HS → vide."],
+        ['amelioration', "Le compteur du haut a une colonne « À VÉR. », comptée dans le TOTAL ; la case « Fait » reste à cocher, et les chambres à vérifier sont listées dans les remarques. Sur le plan de chambre et pour les arrivées, une chambre à vérifier garde le statut de l'import."],
+      ],
+    },
+    {
       version: '3.55', date: '2026-12-09', titre: 'Rapport : les no show dans « Remarques de la nuit »',
       changements: [
         ['amelioration', "Une chambre passée en no show (double-clic sur son numéro dans le rapport) est écrite dans « Remarques de la nuit » de la page 2 : « 112 — No show », une ligne par chambre, avant les lignes à remplir au stylo."],

@@ -388,12 +388,16 @@
 
   /* ================= FEUILLE : FEMME DE CHAMBRE ================= */
 
+  /** Triangle d'avertissement « ! » (état « À vérifier »), dessiné en SVG : net à l'impression, sans police d'icônes. */
+  const TRIANGLE = '<svg class="tri-av" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L22.6 21 H1.4 Z" stroke-width="2.4" stroke-linejoin="round"/>'
+    + '<rect x="10.7" y="8.6" width="2.6" height="7" rx="1"/><circle cx="12" cy="18.2" r="1.5"/></svg>';
+
   function texteCorrections(corrections) {
-    const libelles = [['B', 'À BLANC'], ['R', 'RECOUCHE'], ['BR', 'BLANC RECOUCHE'], ['NPF', 'NE PAS FAIRE'], ['NPD', 'NE PAS DÉRANGER'], ['HS', 'HORS SERVICE'], ['X', 'NO SHOW']];
+    const libelles = [['B', 'À BLANC'], ['R', 'RECOUCHE'], ['BR', 'BLANC RECOUCHE'], ['NPF', 'NE PAS FAIRE'], ['NPD', 'NE PAS DÉRANGER'], ['AV', 'À VÉRIFIER'], ['HS', 'HORS SERVICE'], ['X', 'NO SHOW']];
     const lignes = [];
     for (const [code, lib] of libelles) {
       const ch = Object.keys(corrections).filter((k) => corrections[k] === code).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
-      if (ch.length) lignes.push(`<div><b>${lib} :</b> ${esc(ch.join(', '))}</div>`);
+      if (ch.length) lignes.push(`<div>${code === 'AV' ? TRIANGLE : ''}<b>${lib} :</b> ${esc(ch.join(', '))}</div>`);
     }
     return lignes.length ? '<div class="f-corr-titre">CORRECTIONS DU JOUR</div>' + lignes.join('') : '';
   }
@@ -422,7 +426,7 @@
     // liste à cocher : par chambre N° · type · état en toutes lettres · case « Fait » · case « NV » ;
     // les chambres à faire à blanc (B, BR) ont le numéro et l'état hachurés
     const hLigne = Math.min(8.4, 124 / nbLignes);
-    const ETATS = { B: 'BLANC', R: 'Recouche', BR: 'Blanc rec.', NPF: 'Ne pas faire', NPD: 'Ne pas déranger', HS: 'HS' };
+    const ETATS = { B: 'BLANC', R: 'Recouche', BR: 'Blanc rec.', NPF: 'Ne pas faire', NPD: 'Ne pas déranger', AV: 'À vérifier', HS: 'HS' };
     const types = ctx.cfg.types || {};
 
     let corps = '';
@@ -442,7 +446,7 @@
         const nv = !vierge && ctx.fdc.nv[k];
         corps += `<td class="no${sep}${blanc ? ' blanc' : ''}"><b>${esc(no)}</b></td>` +
           `<td class="ty">${esc(types[k] || '')}</td>` +
-          `<td class="etat clic${blanc ? ' blanc' : ''}${!vierge && e.corrige ? ' corrige' : ''}${etat === 'HS' ? ' hs' : ''}${etat === 'NPF' || etat === 'NPD' ? ' sans-menage' : ''}" data-fdc="etat" data-ch="${esc(k)}" title="${esc(ETATS[etat] || etat || 'libre')} : double-clic pour changer">${etat ? `<b>${esc(ETATS[etat] || etat)}</b>` : ''}</td>` +
+          `<td class="etat clic${blanc ? ' blanc' : ''}${!vierge && e.corrige ? ' corrige' : ''}${etat === 'HS' ? ' hs' : ''}${etat === 'NPF' || etat === 'NPD' ? ' sans-menage' : ''}${etat === 'AV' ? ' verif' : ''}" data-fdc="etat" data-ch="${esc(k)}" title="${esc(ETATS[etat] || etat || 'libre')} : double-clic pour changer">${etat ? `${etat === 'AV' ? TRIANGLE : ''}<b>${esc(ETATS[etat] || etat)}</b>` : ''}</td>` +
           // « Fait » : rien à cocher pour une chambre hors service ou à ne pas faire (ne pas déranger : à faire plus tard)
           `<td class="fait">${vierge || (etat && etat !== 'HS' && etat !== 'NPF') ? '<i class="case"></i>' : ''}</td>` +
           `<td class="nv clic" data-fdc="nv" data-ch="${esc(k)}" title="Non vue : double-clic pour cocher"><i class="case${nv ? ' cochee' : ''}"></i></td>`;
@@ -460,8 +464,8 @@
         <div class="f-date">${vierge ? '' : esc(maj(titreJour(RDJ.jours(ctx.nuit, 1))))}</div>
         <div class="f-titre"><h1>FEUILLE DE CHAMBRE</h1><div>${esc(ctx.cfg.hotel)}</div></div>
         ${vierge ? '<div></div>' : `<table class="f-cpt">
-          <tr><th>TOTAL</th><th>B</th><th>R</th><th>BR</th><th title="Ne pas faire">NPF</th><th title="Ne pas déranger">NPD</th><th>HS</th></tr>
-          <tr><td>${val(cpt.total)}</td><td>${val(cpt.B)}</td><td>${val(cpt.R)}</td><td>${val(cpt.BR)}</td><td>${val(cpt.NPF)}</td><td>${val(cpt.NPD)}</td><td>${val(cpt.HS)}</td></tr>
+          <tr><th>TOTAL</th><th>B</th><th>R</th><th>BR</th><th title="Ne pas faire">NPF</th><th title="Ne pas déranger">NPD</th><th title="À vérifier">À VÉR.</th><th>HS</th></tr>
+          <tr><td>${val(cpt.total)}</td><td>${val(cpt.B)}</td><td>${val(cpt.R)}</td><td>${val(cpt.BR)}</td><td>${val(cpt.NPF)}</td><td>${val(cpt.NPD)}</td><td>${val(cpt.AV)}</td><td>${val(cpt.HS)}</td></tr>
         </table>`}
       </header>
       <table class="f-grille liste"><colgroup>${colonnes}</colgroup><thead><tr>${entetes}</tr></thead><tbody>${corps}</tbody></table>
@@ -946,7 +950,7 @@
             <h4>Corrections au double-clic</h4>
             <ul class="me-astuces">
               <li><b>Rapport</b><span>sur « Statut », « PDJ » ou « Payé » d'une chambre ; sur le numéro de chambre pour la passer en no show ; « + Ajouter une chambre » pour une arrivée après l'export.</span></li>
-              <li><b>Feuille de chambre</b><span>sur la case d'une chambre : vide → B → R → BR → Ne pas faire → Ne pas déranger → HS → vide ; sur NV pour cocher.</span></li>
+              <li><b>Feuille de chambre</b><span>sur la case d'une chambre : vide → B → R → BR → Ne pas faire → Ne pas déranger → À vérifier → HS → vide ; sur NV pour cocher.</span></li>
               <li><b>Plan de chambre</b><span>sur une chambre libre : libre → sale → hors service → libre.</span></li>
             </ul>
             <p class="me-sauv"><b>Sauvegarde</b> Les données restent dans ce navigateur, sur ce poste : faites régulièrement une sauvegarde (Réglages → « Sauvegarder (.json) », rangée dans le dossier « save » de l'appli).</p>
@@ -1005,7 +1009,7 @@
   V.ecranFdc = (ctx) => `
     <section class="ecran">
       ${teteEcran('fdc', 'Feuille de chambre', nuitTexte(ctx),
-        'Double-clic sur la case d\'une chambre : vide → B → R → BR → Ne pas faire → Ne pas déranger → HS → vide.', `
+        'Double-clic sur la case d\'une chambre : vide → B → R → BR → Ne pas faire → Ne pas déranger → À vérifier → HS → vide.', `
         <button class="btn primaire" data-action="apercu-fdc">Imprimer la feuille (${ctx.cfg.nbExemplairesFdc} ex.)</button>
         <button class="btn" data-action="apercu-fdc-vierge">Feuille vierge</button>
         <button class="btn" data-action="annuler-corrections" ${Object.keys(ctx.fdc.corrections).length ? '' : 'disabled'}>Annuler les corrections</button>`)}
