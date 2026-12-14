@@ -8,6 +8,12 @@
 
   RDJ.CHANGELOG = [
     {
+      version: '3.57', date: '2026-12-14', titre: 'Feuille de chambre : « À vérifier » ne déborde plus',
+      changements: [
+        ['correction', "« À vérifier » débordait un peu à droite de sa case : triangle et texte un peu plus petits, marge réduite dans la case encadrée."],
+      ],
+    },
+    {
       version: '3.56', date: '2026-12-14', titre: 'Feuille de chambre : « À vérifier »',
       changements: [
         ['nouveau', "Nouvel état au double-clic sur une chambre de la feuille de chambre : « À vérifier », précédé d'un triangle « ! », dans une case encadrée d'un gros trait (orange à l'écran, noir à l'impression). Il vient après « Ne pas déranger » : vide → B → R → BR → Ne pas faire → Ne pas déranger → À vérifier → HS → vide."],
