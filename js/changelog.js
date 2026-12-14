@@ -8,6 +8,12 @@
 
   RDJ.CHANGELOG = [
     {
+      version: '3.58', date: '2026-12-14', titre: 'Feuille de chambre : compteur allégé',
+      changements: [
+        ['amelioration', "Le compteur en haut à droite de la feuille de chambre n'affiche plus que le TOTAL et les états qui ne sont pas à 0 (par exemple TOTAL, B, R et HS si personne n'est en « Ne pas faire », « Ne pas déranger » ou « À vérifier »)."],
+      ],
+    },
+    {
       version: '3.57', date: '2026-12-14', titre: 'Feuille de chambre : « À vérifier » ne déborde plus',
       changements: [
         ['correction', "« À vérifier » débordait un peu à droite de sa case : triangle et texte un peu plus petits, marge réduite dans la case encadrée."],

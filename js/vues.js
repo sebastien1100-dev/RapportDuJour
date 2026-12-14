@@ -463,10 +463,15 @@
       <header class="f-tete">
         <div class="f-date">${vierge ? '' : esc(maj(titreJour(RDJ.jours(ctx.nuit, 1))))}</div>
         <div class="f-titre"><h1>FEUILLE DE CHAMBRE</h1><div>${esc(ctx.cfg.hotel)}</div></div>
-        ${vierge ? '<div></div>' : `<table class="f-cpt">
-          <tr><th>TOTAL</th><th>B</th><th>R</th><th>BR</th><th title="Ne pas faire">NPF</th><th title="Ne pas déranger">NPD</th><th title="À vérifier">À VÉR.</th><th>HS</th></tr>
-          <tr><td>${val(cpt.total)}</td><td>${val(cpt.B)}</td><td>${val(cpt.R)}</td><td>${val(cpt.BR)}</td><td>${val(cpt.NPF)}</td><td>${val(cpt.NPD)}</td><td>${val(cpt.AV)}</td><td>${val(cpt.HS)}</td></tr>
-        </table>`}
+        ${vierge ? '<div></div>' : (() => {
+          // compteur : le TOTAL, puis seulement les états qui ne sont pas à 0
+          const cols = [['TOTAL', cpt.total, ''], ['B', cpt.B, ''], ['R', cpt.R, ''], ['BR', cpt.BR, ''], ['NPF', cpt.NPF, 'Ne pas faire'],
+            ['NPD', cpt.NPD, 'Ne pas déranger'], ['À VÉR.', cpt.AV, 'À vérifier'], ['HS', cpt.HS, '']].filter(([lib, n]) => lib === 'TOTAL' || n);
+          return `<table class="f-cpt">
+          <tr>${cols.map(([lib, , titre]) => `<th${titre ? ` title="${titre}"` : ''}>${lib}</th>`).join('')}</tr>
+          <tr>${cols.map(([, n]) => `<td>${n}</td>`).join('')}</tr>
+        </table>`;
+        })()}
       </header>
       <table class="f-grille liste"><colgroup>${colonnes}</colgroup><thead><tr>${entetes}</tr></thead><tbody>${corps}</tbody></table>
       <div class="f-corr">
